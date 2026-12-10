@@ -3291,7 +3291,13 @@ sweep_off_heap(Process *p, int fullsweep)
     if (fullsweep) {
         ASSERT(p->bin_old_vheap == orig_bin_old_vheap);
         p->bin_old_vheap = 0;
-        p->bin_old_vheap_sz = next_vheap_size(p, MSO(p).overhead,
+        /* All live off-heap data is now referenced from the young heap
+         * (bin_vheap) and will be tenured by the next minor GCs, so size the
+         * old virtual heap after that. Sizing it after the overhead allocated
+         * since the previous GC (MSO(p).overhead, not yet updated) would leave
+         * it far too small for processes that keep many binaries alive,
+         * forcing a fullsweep on nearly every other GC. */
+        p->bin_old_vheap_sz = next_vheap_size(p, bin_vheap,
                                               p->bin_old_vheap_sz);
     }
     p->bin_vheap_sz     = next_vheap_size(p, bin_vheap, p->bin_vheap_sz);
